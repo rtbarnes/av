@@ -123,7 +123,7 @@ func (vm *GitHubPushModel) Update(msg tea.Msg) (*GitHubPushModel, tea.Cmd) {
 				vm.done = true
 				return vm, func() tea.Msg { return &GitHubPushDone{} }
 			}
-			if vm.pushFlag == "yes" {
+			if vm.pushFlag == "yes" || (vm.pushFlag != "no" && avconfig.Av.PullRequest.AutoPush) {
 				vm.runningGitPush = true
 				return vm, vm.runUpdate
 			}

@@ -41,6 +41,10 @@ type PullRequest struct {
 	// If true, the CLI will automatically add/update a comment to all PRs linking other PRs in the stack.
 	// False by default, since Aviator's MergeQueue also adds a similar comment.
 	WriteStack bool
+
+	// If true, automatically push changed branches without prompting the user.
+	// This can be overridden by the --push flag if set to "no".
+	AutoPush bool
 }
 
 type Aviator struct {
