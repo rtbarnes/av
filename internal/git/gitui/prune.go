@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"emperror.dev/errors"
+	avconfig "github.com/aviator-co/av/internal/config"
 	"github.com/aviator-co/av/internal/git"
 	"github.com/aviator-co/av/internal/meta"
 	"github.com/aviator-co/av/internal/utils/colors"
@@ -99,7 +100,7 @@ func (vm *PruneBranchModel) Update(msg tea.Msg) (*PruneBranchModel, tea.Cmd) {
 				vm.done = true
 				return vm, func() tea.Msg { return &PruneBranchDone{} }
 			}
-			if vm.pruneFlag == "yes" {
+			if vm.pruneFlag == "yes" || (vm.pruneFlag != "no" && avconfig.Av.PullRequest.AutoPrune) {
 				vm.runningDeletion = true
 				return vm, vm.runDelete
 			}

@@ -45,6 +45,10 @@ type PullRequest struct {
 	// If true, automatically push changed branches without prompting the user.
 	// This can be overridden by the --push flag if set to "no".
 	AutoPush bool
+
+	// If true, automatically prune merged branches without prompting the user.
+	// This can be overridden by the --prune flag if set to "no".
+	AutoPrune bool
 }
 
 type Aviator struct {
