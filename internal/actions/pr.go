@@ -36,6 +36,10 @@ type CreatePullRequestOpts struct {
 	Title string
 	// The pull request body (description).
 	Body string
+	// Initial reviewers (from command line flags)
+	Reviewers []string
+	// Initial assignees (from command line flags)
+	Assignees []string
 	// If true, create the pull request as a GitHub draft PR.
 	Draft bool
 	// If true, do not push the branch to GitHub
@@ -57,6 +61,10 @@ type CreatePullRequestResult struct {
 	Branch meta.Branch
 	// The pull request object that was returned from GitHub
 	Pull *gh.PullRequest
+	// Reviewers parsed from the template (combined with command line flags)
+	Reviewers []string
+	// Assignees parsed from the template (combined with command line flags)
+	Assignees []string
 }
 
 // getPRMetadata constructs the PRMetadata for the current state of the branch.
@@ -336,10 +344,12 @@ func CreatePullRequest(
 		}
 
 		editorText := templateutils.MustString(prBodyTemplate, prBodyTemplateData{
-			Branch:  opts.BranchName,
-			Title:   opts.Title,
-			Body:    opts.Body,
-			Commits: commits,
+			Branch:    opts.BranchName,
+			Title:     opts.Title,
+			Body:      opts.Body,
+			Reviewers: strings.Join(opts.Reviewers, ","),
+			Assignees: strings.Join(opts.Assignees, ","),
+			Commits:   commits,
 		})
 
 		res, err := editor.Launch(ctx, repo, editor.Config{
@@ -353,7 +363,12 @@ func CreatePullRequest(
 			}
 			return nil, errors.WrapIf(err, "text editor failed")
 		}
-		opts.Title, opts.Body = stringutils.ParseSubjectBody(res)
+		templateResult := stringutils.ParsePRTemplate(res)
+		opts.Title = templateResult.Title
+		opts.Body = templateResult.Body
+		opts.Reviewers = templateResult.Reviewers
+		opts.Assignees = templateResult.Assignees
+
 		if opts.Title == "" {
 			return nil, errors.New("aborting pull request due to empty message")
 		}
@@ -423,7 +438,13 @@ func CreatePullRequest(
 	}
 
 	tx.SetBranch(branchMeta)
-	return &CreatePullRequestResult{didCreatePR, branchMeta, pull}, nil
+	return &CreatePullRequestResult{
+		Created:   didCreatePR,
+		Branch:    branchMeta,
+		Pull:      pull,
+		Reviewers: opts.Reviewers,
+		Assignees: opts.Assignees,
+	}, nil
 }
 
 func OpenPullRequestInBrowser(ctx context.Context, pullRequestLink string) {
@@ -450,10 +471,12 @@ func savePRDescriptionToTemporaryFile(saveFile string, contents string) {
 }
 
 type prBodyTemplateData struct {
-	Branch  string
-	Title   string
-	Body    string
-	Commits []git.CommitInfo
+	Branch    string
+	Title     string
+	Body      string
+	Reviewers string
+	Assignees string
+	Commits   []git.CommitInfo
 }
 
 var templateFuncs = template.FuncMap{"trimSpace": strings.TrimSpace}
@@ -468,8 +491,15 @@ var prBodyTemplate = template.Must(
 %% Pull request title (single line)
 {{ .Title }}
 
+%% Reviewers (single line of comma-separated usernames or @org/team names, leave empty if none)
+{{ .Reviewers }}
+
+%% Assignees (single line of comma-separated usernames, leave empty if none)
+{{ .Assignees }}
+
 %% Pull request body (multiple lines)
 {{ .Body }}
+
 
 %% This branch includes the following commits:
 {{- range $c := .Commits }}
