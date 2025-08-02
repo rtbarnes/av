@@ -56,6 +56,38 @@ func AddPullRequestReviewers(
 	return nil
 }
 
+// AddPullRequestAssignees adds the given assignees to the given pull request.
+// It accepts a list of assignees, which should be GitHub user logins.
+func AddPullRequestAssignees(
+	ctx context.Context,
+	client *gh.Client,
+	prID githubv4.ID,
+	assignees []string,
+) error {
+	_, _ = fmt.Fprint(os.Stderr,
+		"  - adding ", colors.UserInput(len(assignees)), " assignee(s) to pull request\n",
+	)
+
+	// We need to map the given assignees to GitHub node IDs.
+	var assigneeIDs []githubv4.ID
+	for _, assignee := range assignees {
+		user, err := client.User(ctx, assignee)
+		if err != nil {
+			return err
+		}
+		assigneeIDs = append(assigneeIDs, user.ID)
+	}
+
+	if _, err := client.AddAssignees(ctx, githubv4.AddAssigneesToAssignableInput{
+		AssignableID: prID,
+		AssigneeIDs:  assigneeIDs,
+	}); err != nil {
+		return errors.WrapIf(err, "adding assignees")
+	}
+
+	return nil
+}
+
 func isTeamName(s string) (bool, string, string) {
 	before, after, found := strings.Cut(s, "/")
 	if !found || before == "" || after == "" {

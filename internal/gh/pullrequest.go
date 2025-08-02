@@ -194,6 +194,24 @@ func (c *Client) RequestReviews(
 	return &mutation.RequestReviews.PullRequest, nil
 }
 
+// AddAssignees adds assignees to the given assignable (e.g., pull request).
+func (c *Client) AddAssignees(
+	ctx context.Context,
+	input githubv4.AddAssigneesToAssignableInput,
+) (*PullRequest, error) {
+	var mutation struct {
+		AddAssigneesToAssignable struct {
+			Assignable struct {
+				PullRequest PullRequest `graphql:"... on PullRequest"`
+			}
+		} `graphql:"addAssigneesToAssignable(input: $input)"`
+	}
+	if err := c.mutate(ctx, &mutation, input, nil); err != nil {
+		return nil, errors.Wrap(err, "failed to add assignees to pull request")
+	}
+	return &mutation.AddAssigneesToAssignable.Assignable.PullRequest, nil
+}
+
 func (c *Client) ConvertPullRequestToDraft(ctx context.Context, id string) (*PullRequest, error) {
 	var mutation struct {
 		ConvertPullRequestToDraft struct {
