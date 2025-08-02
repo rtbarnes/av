@@ -30,6 +30,7 @@ var prFlags struct {
 	Body      string
 	Edit      bool
 	Reviewers []string
+	Assignees []string
 	Queue     bool
 	All       bool
 	Current   bool
@@ -54,6 +55,9 @@ Examples:
   Create a pull request, assigning reviewers:
     $ av pr --reviewers "example,@example-org/example-team"
 
+  Create a pull request, assigning reviewers and assignees:
+    $ av pr --reviewers "example,@example-org/example-team" --assignees "user1,user2"
+
   Create pull requests for every branch in the stack:
 	$ av pr --all
 `),
@@ -67,7 +71,8 @@ Examples:
 				prFlags.Title != "" ||
 				prFlags.Body != "" ||
 				prFlags.Edit ||
-				prFlags.Reviewers != nil {
+				prFlags.Reviewers != nil ||
+				prFlags.Assignees != nil {
 
 				return errors.New("cannot use other flags with --queue")
 			}
@@ -81,6 +86,7 @@ Examples:
 				prFlags.Body != "" ||
 				prFlags.Edit ||
 				prFlags.Reviewers != nil ||
+				prFlags.Assignees != nil ||
 				prFlags.Queue {
 
 				return errors.New("can only use --current and --draft with --all")
@@ -152,6 +158,11 @@ Examples:
 		// our local database is up-to-date even if this fails.
 		if len(prFlags.Reviewers) > 0 {
 			if err := actions.AddPullRequestReviewers(ctx, client, res.Pull.ID, prFlags.Reviewers); err != nil {
+				return err
+			}
+		}
+		if len(prFlags.Assignees) > 0 {
+			if err := actions.AddPullRequestAssignees(ctx, client, res.Pull.ID, prFlags.Assignees); err != nil {
 				return err
 			}
 		}
@@ -398,6 +409,10 @@ func init() {
 	prCmd.Flags().StringSliceVar(
 		&prFlags.Reviewers, "reviewers", nil,
 		"add reviewers to the pull request (can be usernames or team names)",
+	)
+	prCmd.Flags().StringSliceVar(
+		&prFlags.Assignees, "assignees", nil,
+		"add assignees to the pull request (can be usernames)",
 	)
 	prCmd.Flags().BoolVar(
 		&prFlags.Queue, "queue", false,
